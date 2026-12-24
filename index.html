@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Toxic Zone — 2D Survival</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="viewport-wrapper">
+    <div class="game-container" id="gameContainer">
+      <!-- Logical 16:9 canvas scaled responsively via CSS -->
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <!-- Heads-Up Display -->
+      <header class="hud" id="hud">
+        <div class="hud-group">
+          <div class="hud-label">HEALTH</div>
+          <div class="bar-track">
+            <div class="bar-fill health-fill" id="healthBar"></div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="score-box">
+            <span class="hud-label">SCORE</span>
+            <span class="hud-value" id="scoreValue">0</span>
+          </div>
+          <div class="wave-box">
+            <span class="hud-label">HAZARD LVL</span>
+            <span class="hud-value" id="levelValue">1</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-right">
+          <div class="hud-label">STAMINA</div>
+          <div class="bar-track">
+            <div class="bar-fill stamina-fill" id="staminaBar"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Start Overlay -->
+      <section class="overlay" id="startOverlay">
+        <div class="overlay-card">
+          <span class="badge">BIO-HAZARD ALERT</span>
+          <h1>TOXIC ZONE</h1>
+          <p class="subtitle">
+            Survive the expanding toxic clouds. Collect <strong>Bio-Cores</strong> to score and
+            <strong>Antidotes</strong> to restore health.
+          </p>
+          <div class="controls-hint">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> Move</span>
+            <span><kbd>Shift</kbd> Sprint</span>
+            <span><kbd>P</kbd> Pause</span>
+          </div>
+          <button class="btn-primary" id="startBtn">ENTER ZONE</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay hidden" id="pauseOverlay">
+        <div class="overlay-card">
+          <h2>PAUSED</h2>
+          <p class="subtitle">Take a breath. The hazard awaits.</p>
+          <button class="btn-primary" id="resumeBtn">RESUME</button>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section class="overlay hidden" id="gameOverOverlay">
+        <div class="overlay-card">
+          <span class="badge danger">CONTAMINATED</span>
+          <h2>GAME OVER</h2>
+          <div class="final-stats">
+            <div>
+              <span class="stat-label">FINAL SCORE</span>
+              <span class="stat-value" id="finalScore">0</span>
+            </div>
+            <div>
+              <span class="stat-label">BEST SCORE</span>
+              <span class="stat-value" id="bestScore">0</span>
+            </div>
+          </div>
+          <button class="btn-primary" id="restartBtn">PLAY AGAIN</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
