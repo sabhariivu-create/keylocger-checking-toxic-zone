@@ -651,6 +651,7 @@
     _bindUI() {
       document.getElementById("startBtn").addEventListener("click", () => this.start());
       document.getElementById("resumeBtn").addEventListener("click", () => this.togglePause());
+      document.getElementById("pauseRestartBtn").addEventListener("click", () => this.start(this.level));
       document.getElementById("restartBtn").addEventListener("click", () => this.start());
 
       document.getElementById("instructionsBtn").addEventListener("click", () => {
