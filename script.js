@@ -310,24 +310,36 @@
     }
 
     draw(ctx) {
-      const alpha = this.age / this.duration > 0.8
-        ? Math.max(0, (1 - this.age / this.duration) / 0.2) * 0.35
-        : 0.35;
+      const fade = this.age / this.duration > 0.8
+        ? Math.max(0, (1 - this.age / this.duration) / 0.2)
+        : 1;
+      const alpha = 0.38 * fade;
+      const pulse = 1 + Math.sin(this.age * 4) * 0.05;
+      const r = Math.max(5, this.radius * pulse);
 
       ctx.save();
-      const grad = ctx.createRadialGradient(this.x, this.y, 4, this.x, this.y, Math.max(5, this.radius));
-      grad.addColorStop(0, `rgba(57, 255, 20, ${alpha * 1.1})`);
-      grad.addColorStop(0.7, `rgba(57, 255, 20, ${alpha * 0.6})`);
+      const grad = ctx.createRadialGradient(this.x, this.y, 4, this.x, this.y, r);
+      grad.addColorStop(0, `rgba(57, 255, 20, ${alpha * 1.25})`);
+      grad.addColorStop(0.65, `rgba(57, 255, 20, ${alpha * 0.55})`);
       grad.addColorStop(1, "rgba(57, 255, 20, 0)");
 
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
       ctx.fillStyle = grad;
       ctx.fill();
 
-      ctx.strokeStyle = `rgba(57, 255, 20, ${alpha * 1.4})`;
+      // Rotating dashed hazard perimeter
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.age * 0.4);
+      ctx.strokeStyle = `rgba(57, 255, 20, ${alpha * 1.5})`;
       ctx.lineWidth = 1.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+
       ctx.restore();
     }
   }
@@ -583,7 +595,8 @@
         this.collectibleTimer = CONFIG.COLLECTIBLE_INTERVAL;
       }
 
-      // Update zones & check toxic damage
+      // Update zones & detect entering/leaving contaminated zones
+      const wasInToxic = this.player.inToxic;
       let inToxic = false;
       for (const zone of this.zones) {
         zone.update(dt);
@@ -593,6 +606,14 @@
       }
       this.zones = this.zones.filter((z) => !z.expired);
       this.player.inToxic = inToxic;
+
+      if (!wasInToxic && inToxic) {
+        // Player just entered a contaminated zone
+        this._emitParticles(this.player.x, this.player.y, "#39ff14", 10);
+      } else if (wasInToxic && !inToxic) {
+        // Player just left a contaminated zone
+        this._emitParticles(this.player.x, this.player.y, "#00e5ff", 8);
+      }
 
       if (inToxic) {
         const damageRate = (CONFIG.TOXIC_DAMAGE_PER_SEC + this.level * 2) * this.settings.difficulty;
