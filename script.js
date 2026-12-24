@@ -278,9 +278,11 @@
   }
 
   class ToxicZone {
-    constructor(x, y, maxRadius, duration) {
+    constructor(x, y, maxRadius, duration, vx = 0, vy = 0) {
       this.x = x;
       this.y = y;
+      this.vx = vx;
+      this.vy = vy;
       this.radius = 12;
       this.maxRadius = maxRadius;
       this.duration = duration;
@@ -290,6 +292,14 @@
 
     update(dt) {
       this.age += dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+
+      // Bounce moving hazards off arena edges
+      const pad = 40;
+      if (this.x < pad || this.x > CONFIG.WIDTH - pad) this.vx *= -1;
+      if (this.y < pad || this.y > CONFIG.HEIGHT - pad) this.vy *= -1;
+
       const progress = this.age / this.duration;
 
       if (progress < 0.25) {
@@ -582,7 +592,24 @@
       const y = margin + Math.random() * (CONFIG.HEIGHT - margin * 2);
       const maxRadius = 65 + Math.random() * 55 + this.level * 5;
       const duration = 5.5 + Math.random() * 2.5;
-      this.zones.push(new ToxicZone(x, y, maxRadius, duration));
+
+      // Level 2+: moving toxic hazards & multi-cloud contamination patterns
+      if (this.level >= 2) {
+        const speed = 35 + this.level * 12;
+        const angle = Math.random() * Math.PI * 2;
+        const vx = Math.cos(angle) * speed;
+        const vy = Math.sin(angle) * speed;
+        this.zones.push(new ToxicZone(x, y, maxRadius, duration, vx, vy));
+
+        // 35% chance to spawn a paired sweeping hazard cloud
+        if (Math.random() < 0.35) {
+          const offsetX = Math.max(margin, Math.min(CONFIG.WIDTH - margin, x + (Math.random() - 0.5) * 140));
+          const offsetY = Math.max(margin, Math.min(CONFIG.HEIGHT - margin, y + (Math.random() - 0.5) * 140));
+          this.zones.push(new ToxicZone(offsetX, offsetY, maxRadius * 0.85, duration, -vx * 0.8, -vy * 0.8));
+        }
+      } else {
+        this.zones.push(new ToxicZone(x, y, maxRadius, duration));
+      }
     }
 
     _spawnCollectible() {
