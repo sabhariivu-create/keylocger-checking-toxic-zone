@@ -586,6 +586,7 @@
       this.zones = [];
       this.collectibles = [];
       this.particles = [];
+      this.ruins = this._createIndustrialRuins();
       this.ambientMotes = this._createAmbientMotes(36);
       this.ruins = this._createIndustrialRuins();
       this.recoveryStations = this._createRecoveryStations();
@@ -691,6 +692,7 @@
       this.zones = [];
       this.collectibles = [];
       this.particles = [];
+      this.ruins = this._createIndustrialRuins();
       this.ambientMotes = this._createAmbientMotes(36);
       this.ruins = this._createIndustrialRuins();
       this.recoveryStations = this._createRecoveryStations();
