@@ -317,11 +317,14 @@
     }
 
     draw(ctx) {
-      const stride = Math.sin(this.walkCycle) * 3.5;
+      const speed = Math.hypot(this.vx, this.vy);
+      const stride = speed > 12 ? Math.sin(this.walkCycle) * 3.5 : 0;
+      const breath = 1 + Math.sin(performance.now() * 0.005) * 0.03;
       const accent = this.inToxic ? "#ff2a54" : "#39ff14";
 
       ctx.save();
       ctx.translate(this.x, this.y);
+      ctx.scale(breath, breath);
       ctx.rotate(this.angle);
 
       // Toxic/status aura
@@ -1368,6 +1371,31 @@
       }
 
       this.player.draw(ctx);
+      this._drawWarningVignette();
+    }
+
+    _drawWarningVignette() {
+      if (!this.player.inToxic && this.player.filter >= 25) return;
+      const ctx = this.ctx;
+      const pulse = 0.14 + Math.sin(performance.now() * 0.008) * 0.06;
+      const color = this.player.filter <= 0 || this.player.inToxic
+        ? `rgba(255, 42, 84, ${pulse})`
+        : `rgba(255, 183, 3, ${pulse * 0.8})`;
+
+      ctx.save();
+      const grad = ctx.createRadialGradient(
+        CONFIG.WIDTH / 2,
+        CONFIG.HEIGHT / 2,
+        CONFIG.WIDTH * 0.3,
+        CONFIG.WIDTH / 2,
+        CONFIG.HEIGHT / 2,
+        CONFIG.WIDTH * 0.62
+      );
+      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+      grad.addColorStop(1, color);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+      ctx.restore();
     }
 
     _loop(timestamp) {
