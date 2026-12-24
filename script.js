@@ -17,7 +17,9 @@
     BASE_ZONE_INTERVAL: 2.8,
     MIN_ZONE_INTERVAL: 0.9,
     COLLECTIBLE_INTERVAL: 2.2,
-    STORAGE_KEY: "toxic_zone_best_score"
+    STORAGE_KEY: "toxic_zone_best_score",
+    PROGRESS_KEY: "toxic_zone_progress",
+    MAX_LEVEL: 5
   };
 
   // ============================================================================
@@ -451,6 +453,7 @@
       this.toastContainer = document.getElementById("toastContainer");
       this.objectiveBox = document.getElementById("objectiveBox");
       this.objectiveText = document.getElementById("objectiveText");
+      this.levelSelectGrid = document.getElementById("levelSelectGrid");
       this.finalScoreEl = document.getElementById("finalScore");
       this.bestScoreEl = document.getElementById("bestScore");
 
@@ -476,6 +479,8 @@
       this.state = "START"; // START | PLAYING | PAUSED | GAMEOVER
       this.score = 0;
       this.bestScore = Number(localStorage.getItem(CONFIG.STORAGE_KEY)) || 0;
+      this.progress = this._loadProgress();
+      this.selectedLevel = this.progress.unlockedLevel;
       this.level = 1;
       this.elapsedTime = 0;
       this.zoneTimer = 0;
@@ -489,8 +494,58 @@
       this.recoveryStations = this._createRecoveryStations();
 
       this._bindUI();
+      this._renderLevelSelect();
       this.lastTimestamp = 0;
       requestAnimationFrame((ts) => this._loop(ts));
+    }
+
+    _loadProgress() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CONFIG.PROGRESS_KEY));
+        if (saved && typeof saved.unlockedLevel === "number") {
+          return {
+            unlockedLevel: Math.min(CONFIG.MAX_LEVEL, Math.max(1, saved.unlockedLevel)),
+            completed: Array.isArray(saved.completed) ? saved.completed : []
+          };
+        }
+      } catch (_) {}
+      return { unlockedLevel: 1, completed: [] };
+    }
+
+    _saveProgress() {
+      localStorage.setItem(CONFIG.PROGRESS_KEY, JSON.stringify(this.progress));
+    }
+
+    _markLevelCompleted(lvl) {
+      if (!this.progress.completed.includes(lvl)) {
+        this.progress.completed.push(lvl);
+      }
+      if (lvl >= this.progress.unlockedLevel && lvl < CONFIG.MAX_LEVEL) {
+        this.progress.unlockedLevel = lvl + 1;
+      }
+      this._saveProgress();
+      this._renderLevelSelect();
+    }
+
+    _renderLevelSelect() {
+      this.levelSelectGrid.innerHTML = "";
+      for (let i = 1; i <= CONFIG.MAX_LEVEL; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lvl-btn";
+        const unlocked = i <= this.progress.unlockedLevel;
+        const completed = this.progress.completed.includes(i);
+        if (completed) btn.classList.add("completed");
+        if (i === this.selectedLevel) btn.classList.add("selected");
+        btn.disabled = !unlocked;
+        btn.textContent = completed ? `✓${i}` : String(i);
+        btn.title = unlocked ? `Level ${i}${completed ? " (Completed)" : ""}` : `Level ${i} (Locked)`;
+        btn.addEventListener("click", () => {
+          this.selectedLevel = i;
+          this._renderLevelSelect();
+        });
+        this.levelSelectGrid.appendChild(btn);
+      }
     }
 
     _showMenuPanel(panel) {
@@ -977,7 +1032,9 @@
 
       const dist = Math.hypot(this.player.x - ep.x, this.player.y - ep.y);
       if (dist < ep.radius + this.player.radius * 0.4) {
-        if (this.level >= 5) {
+        this._markLevelCompleted(this.level);
+
+        if (this.level >= CONFIG.MAX_LEVEL) {
           this.score += 1000;
           this._emitParticles(this.player.x, this.player.y, "#39ff14", 24);
           this._showNotification("FINAL EXTRACTION COMPLETE! +1000 Score", "core");
