@@ -533,9 +533,10 @@
       this.recoveryStations = this._createRecoveryStations();
       this.score = 0;
       this.level = 1;
+      this.tutorialStep = 0; // 0: move, 1: toxic/filter, 2: recovery, 3: supplies/extract
       this.inventory = { cartridges: 0, medkits: 0, cores: 0 };
       this.collectedSupplies = 0;
-      this.requiredSupplies = 4;
+      this.requiredSupplies = 3;
       this.extractionPoint = { x: 895, y: 270, radius: 30, unlocked: false, pulse: 0 };
       this.toastContainer.innerHTML = "";
       this.elapsedTime = 0;
@@ -546,6 +547,7 @@
       this.startOverlay.classList.add("hidden");
       this.pauseOverlay.classList.add("hidden");
       this.gameOverOverlay.classList.add("hidden");
+      this._updateTutorial();
       this._updateExtraction(dt);
       this._updateRecoveryStations(dt);
       this._updateAmbientMotes(dt);
@@ -654,6 +656,10 @@
       if (!wasInToxic && inToxic) {
         // Player just entered a contaminated zone
         this._emitParticles(this.player.x, this.player.y, "#39ff14", 10);
+        if (this.level === 1 && this.tutorialStep === 1) {
+          this.tutorialStep = 2;
+          this._showNotification("TUTORIAL: Filter absorbs toxins! Visit a cyan Recovery Station.");
+        }
       } else if (wasInToxic && !inToxic) {
         // Player just left a contaminated zone
         this._emitParticles(this.player.x, this.player.y, "#00e5ff", 8);
@@ -718,6 +724,7 @@
       }
       this.particles = this.particles.filter((p) => p.life > 0);
 
+      this._updateTutorial();
       this._updateExtraction(dt);
       this._updateRecoveryStations(dt);
       this._updateAmbientMotes(dt);
@@ -739,6 +746,14 @@
       if (this.extractionPoint.unlocked) {
         this.objectiveBox.classList.add("extract-ready");
         this.objectiveText.textContent = "Reach Extraction Point!";
+      } else if (this.level === 1 && this.tutorialStep < 3) {
+        this.objectiveBox.classList.remove("extract-ready");
+        const hints = [
+          "Tutorial: Move with WASD or Arrows",
+          "Tutorial: Enter a Green Toxic Zone",
+          "Tutorial: Restore Filter at Cyan Station"
+        ];
+        this.objectiveText.textContent = hints[this.tutorialStep];
       } else {
         this.objectiveBox.classList.remove("extract-ready");
         this.objectiveText.textContent = `Collect Supplies: ${this.collectedSupplies} / ${this.requiredSupplies}`;
@@ -806,6 +821,10 @@
 
         if (inside && this.player.filter < this.player.maxFilter) {
           this.player.filter = Math.min(this.player.maxFilter, this.player.filter + 32 * dt);
+          if (this.level === 1 && this.tutorialStep === 2) {
+            this.tutorialStep = 3;
+            this._showNotification("TUTORIAL: Great! Collect supplies & reach EXTRACT.", "core");
+          }
           if (Math.random() < 0.3) {
             this._emitParticles(this.player.x, this.player.y, "#00e5ff", 1);
           }
@@ -838,6 +857,14 @@
         ctx.fillRect(st.x - 7, st.y - 2, 14, 4);
         ctx.fillRect(st.x - 2, st.y - 7, 4, 14);
         ctx.restore();
+      }
+    }
+
+    _updateTutorial() {
+      if (this.level !== 1) return;
+      if (this.tutorialStep === 0 && Math.hypot(this.player.vx, this.player.vy) > 40) {
+        this.tutorialStep = 1;
+        this._showNotification("TUTORIAL: Green clouds drain your Filter Capacity.");
       }
     }
 
