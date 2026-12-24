@@ -439,6 +439,8 @@
       this.invMedkits = document.getElementById("invMedkits");
       this.invCores = document.getElementById("invCores");
       this.toastContainer = document.getElementById("toastContainer");
+      this.objectiveBox = document.getElementById("objectiveBox");
+      this.objectiveText = document.getElementById("objectiveText");
       this.finalScoreEl = document.getElementById("finalScore");
       this.bestScoreEl = document.getElementById("bestScore");
 
@@ -532,6 +534,9 @@
       this.score = 0;
       this.level = 1;
       this.inventory = { cartridges: 0, medkits: 0, cores: 0 };
+      this.collectedSupplies = 0;
+      this.requiredSupplies = 4;
+      this.extractionPoint = { x: 895, y: 270, radius: 30, unlocked: false, pulse: 0 };
       this.toastContainer.innerHTML = "";
       this.elapsedTime = 0;
       this.zoneTimer = 1.0;
@@ -541,6 +546,7 @@
       this.startOverlay.classList.add("hidden");
       this.pauseOverlay.classList.add("hidden");
       this.gameOverOverlay.classList.add("hidden");
+      this._updateExtraction(dt);
       this._updateRecoveryStations(dt);
       this._updateAmbientMotes(dt);
       this._updateHUD();
@@ -610,7 +616,6 @@
 
       this.elapsedTime += dt;
       this.score += dt * 10;
-      this.level = 1 + Math.floor(this.elapsedTime / 15);
 
       this.player.update(dt, this.input, this.ruins);
 
@@ -697,6 +702,12 @@
             this._emitParticles(item.x, item.y, "#ffb703", 12);
             this._showNotification("+BIO-CORE (+100 Score)", "core");
           }
+
+          this.collectedSupplies += 1;
+          if (!this.extractionPoint.unlocked && this.collectedSupplies >= this.requiredSupplies) {
+            this.extractionPoint.unlocked = true;
+            this._showNotification("EXTRACTION POINT UNLOCKED!", "core");
+          }
         }
       }
       this.collectibles = this.collectibles.filter((c) => !c.collected);
@@ -707,6 +718,7 @@
       }
       this.particles = this.particles.filter((p) => p.life > 0);
 
+      this._updateExtraction(dt);
       this._updateRecoveryStations(dt);
       this._updateAmbientMotes(dt);
       this._updateHUD();
@@ -723,6 +735,14 @@
       this.invCartridges.textContent = this.inventory.cartridges;
       this.invMedkits.textContent = this.inventory.medkits;
       this.invCores.textContent = this.inventory.cores;
+
+      if (this.extractionPoint.unlocked) {
+        this.objectiveBox.classList.add("extract-ready");
+        this.objectiveText.textContent = "Reach Extraction Point!";
+      } else {
+        this.objectiveBox.classList.remove("extract-ready");
+        this.objectiveText.textContent = `Collect Supplies: ${this.collectedSupplies} / ${this.requiredSupplies}`;
+      }
     }
 
     _createAmbientMotes(count) {
@@ -819,6 +839,53 @@
         ctx.fillRect(st.x - 2, st.y - 7, 4, 14);
         ctx.restore();
       }
+    }
+
+    _updateExtraction(dt) {
+      const ep = this.extractionPoint;
+      ep.pulse += dt * (ep.unlocked ? 5 : 1.5);
+      if (!ep.unlocked) return;
+
+      const dist = Math.hypot(this.player.x - ep.x, this.player.y - ep.y);
+      if (dist < ep.radius + this.player.radius * 0.4) {
+        const bonus = 250 * this.level;
+        this.score += bonus;
+        this.level += 1;
+        this.collectedSupplies = 0;
+        this.requiredSupplies = 3 + this.level;
+        ep.unlocked = false;
+        ep.x = ep.x > CONFIG.WIDTH / 2 ? 65 : CONFIG.WIDTH - 65;
+        this._emitParticles(this.player.x, this.player.y, "#ffb703", 18);
+        this._showNotification(`EXTRACTED! +${bonus} Score — Hazard Lvl ${this.level}`, "core");
+      }
+    }
+
+    _drawExtractionPoint() {
+      const ep = this.extractionPoint;
+      const ctx = this.ctx;
+      const color = ep.unlocked ? "#ffb703" : "rgba(255, 255, 255, 0.22)";
+      const ringScale = 1 + Math.sin(ep.pulse) * (ep.unlocked ? 0.12 : 0.03);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2);
+      ctx.fillStyle = ep.unlocked ? "rgba(255, 183, 3, 0.16)" : "rgba(255, 255, 255, 0.04)";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(ep.x, ep.y, ep.radius * ringScale, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = ep.unlocked ? 2.5 : 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = color;
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(ep.unlocked ? "EXTRACT" : "LOCKED", ep.x, ep.y);
+      ctx.restore();
     }
 
     _drawEnvironment() {
@@ -974,6 +1041,7 @@
       }
 
       this._drawRecoveryStations();
+      this._drawExtractionPoint();
       this._drawAmbientMotes();
 
       for (const zone of this.zones) {

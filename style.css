@@ -392,6 +392,43 @@ kbd {
   margin-bottom: 20px;
 }
 
+/* Mission Objective Tracker */
+.objective-box {
+  position: absolute;
+  top: clamp(54px, 8vw, 76px);
+  left: clamp(10px, 1.8vw, 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 12px;
+  background: rgba(7, 11, 14, 0.78);
+  border-left: 3px solid var(--toxic-green);
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.obj-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.obj-text {
+  font-size: clamp(0.74rem, 1.15vw, 0.86rem);
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.objective-box.extract-ready {
+  border-left-color: #ffb703;
+}
+
+.objective-box.extract-ready .obj-text {
+  color: #ffb703;
+}
+
 /* Inventory Bar */
 .inventory-bar {
   position: absolute;
