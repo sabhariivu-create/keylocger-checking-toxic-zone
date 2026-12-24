@@ -107,6 +107,10 @@
     reset() {
       this.x = CONFIG.WIDTH / 2;
       this.y = CONFIG.HEIGHT / 2;
+      this.vx = 0;
+      this.vy = 0;
+      this.angle = -Math.PI / 2;
+      this.walkCycle = 0;
       this.radius = CONFIG.PLAYER_RADIUS;
       this.health = 100;
       this.maxHealth = 100;
@@ -119,36 +123,87 @@
       const { dx, dy, sprinting } = input.getMovementVector(this.x, this.y);
       const isMoving = dx !== 0 || dy !== 0;
 
-      let speed = CONFIG.PLAYER_SPEED;
+      let targetSpeed = CONFIG.PLAYER_SPEED;
       if (sprinting && isMoving && this.stamina > 0) {
-        speed *= CONFIG.SPRINT_MULTIPLIER;
+        targetSpeed *= CONFIG.SPRINT_MULTIPLIER;
         this.stamina = Math.max(0, this.stamina - CONFIG.STAMINA_DRAIN * dt);
       } else {
         this.stamina = Math.min(this.maxStamina, this.stamina + CONFIG.STAMINA_REGEN * dt);
       }
 
-      this.x += dx * speed * dt;
-      this.y += dy * speed * dt;
+      // Smooth acceleration & deceleration
+      const accel = 14;
+      const targetVx = dx * targetSpeed;
+      const targetVy = dy * targetSpeed;
+      this.vx += (targetVx - this.vx) * Math.min(1, accel * dt);
+      this.vy += (targetVy - this.vy) * Math.min(1, accel * dt);
+
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
 
       // Keep inside arena bounds
       this.x = Math.max(this.radius, Math.min(CONFIG.WIDTH - this.radius, this.x));
       this.y = Math.max(this.radius, Math.min(CONFIG.HEIGHT - this.radius, this.y));
+
+      // Smoothly rotate toward movement direction & advance walk cycle
+      const speed = Math.hypot(this.vx, this.vy);
+      if (speed > 12) {
+        const targetAngle = Math.atan2(this.vy, this.vx);
+        let diff = targetAngle - this.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.angle += diff * Math.min(1, 16 * dt);
+        this.walkCycle += (speed / CONFIG.PLAYER_SPEED) * dt * 12;
+      }
     }
 
     draw(ctx) {
+      const stride = Math.sin(this.walkCycle) * 3.5;
+      const accent = this.inToxic ? "#ff2a54" : "#39ff14";
+
       ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+
+      // Toxic/status aura
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-      ctx.fillStyle = this.inToxic ? "#ff2a54" : "#00e5ff";
-      ctx.shadowColor = this.inToxic ? "#ff2a54" : "#00e5ff";
-      ctx.shadowBlur = 14;
+      ctx.arc(0, 0, this.radius + 5, 0, Math.PI * 2);
+      ctx.fillStyle = this.inToxic ? "rgba(255, 42, 84, 0.18)" : "rgba(57, 255, 20, 0.1)";
       ctx.fill();
 
-      // Inner core
+      // Animated feet/stride
+      ctx.fillStyle = "#1b262c";
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius * 0.45, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff";
+      ctx.arc(stride, -7, 4, 0, Math.PI * 2);
+      ctx.arc(-stride, 7, 4, 0, Math.PI * 2);
       ctx.fill();
+
+      // Oxygen/hazmat backpack
+      ctx.fillStyle = "#26343d";
+      ctx.fillRect(-13, -7, 6, 14);
+
+      // Hazmat suit shoulders/torso
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 10, 12, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#2e404a";
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+
+      // Helmet & glowing visor
+      ctx.beginPath();
+      ctx.arc(2, 0, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#151f24";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(5, 0, 4.5, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.fillStyle = this.inToxic ? "#ff2a54" : "#00e5ff";
+      ctx.shadowColor = this.inToxic ? "#ff2a54" : "#00e5ff";
+      ctx.shadowBlur = 10;
+      ctx.fill();
+
       ctx.restore();
     }
   }
