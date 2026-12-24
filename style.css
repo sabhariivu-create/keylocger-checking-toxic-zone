@@ -391,3 +391,97 @@ kbd {
   color: var(--text-muted);
   margin-bottom: 20px;
 }
+
+/* Inventory Bar */
+.inventory-bar {
+  position: absolute;
+  bottom: clamp(8px, 1.4vw, 14px);
+  left: clamp(10px, 1.8vw, 18px);
+  display: flex;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.inv-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: rgba(7, 11, 14, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  font-size: clamp(0.65rem, 1vw, 0.76rem);
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+.inv-item strong {
+  color: var(--text-main);
+}
+
+.inv-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.inv-cartridge .inv-dot {
+  background: var(--stamina-cyan);
+  box-shadow: 0 0 6px var(--stamina-cyan);
+}
+
+.inv-medkit .inv-dot {
+  background: var(--toxic-green);
+  box-shadow: 0 0 6px var(--toxic-green);
+}
+
+.inv-core .inv-dot {
+  background: #ffb703;
+  box-shadow: 0 0 6px #ffb703;
+}
+
+/* Collection Notifications */
+.toast-container {
+  position: absolute;
+  bottom: clamp(12px, 2vw, 20px);
+  right: clamp(12px, 2vw, 20px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.toast {
+  padding: 6px 12px;
+  background: rgba(10, 18, 22, 0.9);
+  border-left: 3px solid var(--toxic-green);
+  border-radius: 6px;
+  font-size: clamp(0.7rem, 1.1vw, 0.82rem);
+  font-weight: 700;
+  color: var(--text-main);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  animation: toastIn 0.2s ease-out;
+}
+
+.toast.cartridge {
+  border-left-color: var(--stamina-cyan);
+}
+
+.toast.core {
+  border-left-color: #ffb703;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

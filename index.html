@@ -46,6 +46,25 @@
         </div>
       </header>
 
+      <!-- Survival Inventory Bar -->
+      <aside class="inventory-bar" id="inventoryBar" aria-label="Inventory">
+        <div class="inv-item inv-cartridge" title="Filter Cartridges">
+          <span class="inv-dot"></span>
+          <span>CARTRIDGES: <strong id="invCartridges">0</strong></span>
+        </div>
+        <div class="inv-item inv-medkit" title="Medical Supplies">
+          <span class="inv-dot"></span>
+          <span>MEDKITS: <strong id="invMedkits">0</strong></span>
+        </div>
+        <div class="inv-item inv-core" title="Bio-Cores">
+          <span class="inv-dot"></span>
+          <span>CORES: <strong id="invCores">0</strong></span>
+        </div>
+      </aside>
+
+      <!-- Collection Notifications -->
+      <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
       <!-- Start / Main Menu Overlay -->
       <section class="overlay" id="startOverlay">
         <div class="overlay-card menu-card" id="mainMenuPanel">

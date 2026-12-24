@@ -351,8 +351,8 @@
     constructor(x, y, type) {
       this.x = x;
       this.y = y;
-      this.type = type; // "core" | "antidote"
-      this.radius = type === "antidote" ? 10 : 8;
+      this.type = type; // "core" | "medkit" | "cartridge"
+      this.radius = type === "core" ? 8 : 10;
       this.age = 0;
       this.collected = false;
     }
@@ -363,7 +363,9 @@
 
     draw(ctx) {
       const pulse = 1 + Math.sin(this.age * 5) * 0.15;
-      const color = this.type === "antidote" ? "#39ff14" : "#ffb703";
+      let color = "#ffb703";
+      if (this.type === "medkit") color = "#39ff14";
+      else if (this.type === "cartridge") color = "#00e5ff";
 
       ctx.save();
       ctx.beginPath();
@@ -372,6 +374,16 @@
       ctx.shadowColor = color;
       ctx.shadowBlur = 12;
       ctx.fill();
+
+      // Subtle inner symbol for medkit & cartridge
+      if (this.type === "medkit") {
+        ctx.fillStyle = "#070b0e";
+        ctx.fillRect(this.x - 4, this.y - 1.5, 8, 3);
+        ctx.fillRect(this.x - 1.5, this.y - 4, 3, 8);
+      } else if (this.type === "cartridge") {
+        ctx.fillStyle = "#070b0e";
+        ctx.fillRect(this.x - 3, this.y - 3, 6, 6);
+      }
       ctx.restore();
     }
   }
@@ -423,6 +435,10 @@
       this.filterValue = document.getElementById("filterValue");
       this.scoreValue = document.getElementById("scoreValue");
       this.levelValue = document.getElementById("levelValue");
+      this.invCartridges = document.getElementById("invCartridges");
+      this.invMedkits = document.getElementById("invMedkits");
+      this.invCores = document.getElementById("invCores");
+      this.toastContainer = document.getElementById("toastContainer");
       this.finalScoreEl = document.getElementById("finalScore");
       this.bestScoreEl = document.getElementById("bestScore");
 
@@ -515,6 +531,8 @@
       this.recoveryStations = this._createRecoveryStations();
       this.score = 0;
       this.level = 1;
+      this.inventory = { cartridges: 0, medkits: 0, cores: 0 };
+      this.toastContainer.innerHTML = "";
       this.elapsedTime = 0;
       this.zoneTimer = 1.0;
       this.collectibleTimer = 0.5;
@@ -563,8 +581,21 @@
       const margin = 40;
       const x = margin + Math.random() * (CONFIG.WIDTH - margin * 2);
       const y = margin + Math.random() * (CONFIG.HEIGHT - margin * 2);
-      const type = this.player.health < 70 && Math.random() < 0.35 ? "antidote" : "core";
+      const roll = Math.random();
+      let type = "core";
+      if (roll < 0.28) type = "cartridge";
+      else if (roll < 0.52) type = "medkit";
       this.collectibles.push(new Collectible(x, y, type));
+    }
+
+    _showNotification(text, variant = "") {
+      const toast = document.createElement("div");
+      toast.className = `toast ${variant}`.trim();
+      toast.textContent = text;
+      this.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 2200);
     }
 
     _emitParticles(x, y, color, count = 10) {
@@ -648,14 +679,23 @@
         const dist = Math.hypot(this.player.x - item.x, this.player.y - item.y);
         if (dist < this.player.radius + item.radius) {
           item.collected = true;
-          if (item.type === "antidote") {
-            this.player.health = Math.min(this.player.maxHealth, this.player.health + 22);
-            this.player.filter = Math.min(this.player.maxFilter, this.player.filter + 25);
+          if (item.type === "medkit") {
+            this.player.health = Math.min(this.player.maxHealth, this.player.health + 30);
             this.score += 50;
+            this.inventory.medkits += 1;
             this._emitParticles(item.x, item.y, "#39ff14", 12);
+            this._showNotification("+MEDICAL SUPPLY (+30 HP)");
+          } else if (item.type === "cartridge") {
+            this.player.filter = Math.min(this.player.maxFilter, this.player.filter + 35);
+            this.score += 50;
+            this.inventory.cartridges += 1;
+            this._emitParticles(item.x, item.y, "#00e5ff", 12);
+            this._showNotification("+FILTER CARTRIDGE (+35% Filter)", "cartridge");
           } else {
             this.score += 100;
+            this.inventory.cores += 1;
             this._emitParticles(item.x, item.y, "#ffb703", 12);
+            this._showNotification("+BIO-CORE (+100 Score)", "core");
           }
         }
       }
@@ -680,6 +720,9 @@
       this.filterValue.textContent = `${Math.ceil(this.player.filter)}%`;
       this.scoreValue.textContent = Math.floor(this.score);
       this.levelValue.textContent = this.level;
+      this.invCartridges.textContent = this.inventory.cartridges;
+      this.invMedkits.textContent = this.inventory.medkits;
+      this.invCores.textContent = this.inventory.cores;
     }
 
     _createAmbientMotes(count) {
