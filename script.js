@@ -458,6 +458,7 @@
       this.particles = [];
       this.ambientMotes = this._createAmbientMotes(36);
       this.ruins = this._createIndustrialRuins();
+      this.recoveryStations = this._createRecoveryStations();
 
       this._bindUI();
       this.lastTimestamp = 0;
@@ -511,6 +512,7 @@
       this.particles = [];
       this.ambientMotes = this._createAmbientMotes(36);
       this.ruins = this._createIndustrialRuins();
+      this.recoveryStations = this._createRecoveryStations();
       this.score = 0;
       this.level = 1;
       this.elapsedTime = 0;
@@ -521,6 +523,7 @@
       this.startOverlay.classList.add("hidden");
       this.pauseOverlay.classList.add("hidden");
       this.gameOverOverlay.classList.add("hidden");
+      this._updateRecoveryStations(dt);
       this._updateAmbientMotes(dt);
       this._updateHUD();
     }
@@ -664,6 +667,7 @@
       }
       this.particles = this.particles.filter((p) => p.life > 0);
 
+      this._updateRecoveryStations(dt);
       this._updateAmbientMotes(dt);
       this._updateHUD();
     }
@@ -721,6 +725,57 @@
         { type: "sign", solid: false, x: 165, y: 190 },
         { type: "sign", solid: false, x: 790, y: 320 }
       ];
+    }
+
+    _createRecoveryStations() {
+      return [
+        { x: 145, y: 270, radius: 28, active: false, pulse: 0 },
+        { x: 815, y: 250, radius: 28, active: false, pulse: 0 }
+      ];
+    }
+
+    _updateRecoveryStations(dt) {
+      for (const st of this.recoveryStations) {
+        const dist = Math.hypot(this.player.x - st.x, this.player.y - st.y);
+        const inside = dist < st.radius + this.player.radius * 0.4;
+        st.active = inside && this.player.filter < this.player.maxFilter;
+        st.pulse += dt * (st.active ? 5 : 2);
+
+        if (inside && this.player.filter < this.player.maxFilter) {
+          this.player.filter = Math.min(this.player.maxFilter, this.player.filter + 32 * dt);
+          if (Math.random() < 0.3) {
+            this._emitParticles(this.player.x, this.player.y, "#00e5ff", 1);
+          }
+        }
+      }
+    }
+
+    _drawRecoveryStations() {
+      const ctx = this.ctx;
+      for (const st of this.recoveryStations) {
+        const ringPulse = 1 + Math.sin(st.pulse) * (st.active ? 0.12 : 0.05);
+        const color = st.active ? "#00e5ff" : "#22b8cf";
+
+        ctx.save();
+        // Base pad
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.radius, 0, Math.PI * 2);
+        ctx.fillStyle = st.active ? "rgba(0, 229, 255, 0.18)" : "rgba(0, 229, 255, 0.07)";
+        ctx.fill();
+
+        // Pulsing outer ring
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.radius * ringPulse, 0, Math.PI * 2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = st.active ? 2.5 : 1.5;
+        ctx.stroke();
+
+        // Cross / filter-restore icon
+        ctx.fillStyle = color;
+        ctx.fillRect(st.x - 7, st.y - 2, 14, 4);
+        ctx.fillRect(st.x - 2, st.y - 7, 4, 14);
+        ctx.restore();
+      }
     }
 
     _drawEnvironment() {
@@ -875,6 +930,7 @@
         this._drawGrid();
       }
 
+      this._drawRecoveryStations();
       this._drawAmbientMotes();
 
       for (const zone of this.zones) {
