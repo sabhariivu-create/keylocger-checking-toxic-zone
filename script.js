@@ -446,6 +446,7 @@
       this.filterBar = document.getElementById("filterBar");
       this.filterValue = document.getElementById("filterValue");
       this.scoreValue = document.getElementById("scoreValue");
+      this.timerValue = document.getElementById("timerValue");
       this.levelValue = document.getElementById("levelValue");
       this.invCartridges = document.getElementById("invCartridges");
       this.invMedkits = document.getElementById("invMedkits");
@@ -894,6 +895,9 @@
       this.filterBar.style.width = `${filterPct}%`;
       this.filterValue.textContent = `${Math.ceil(this.player.filter)}%`;
       this.scoreValue.textContent = Math.floor(this.score);
+      const mins = String(Math.floor(this.elapsedTime / 60)).padStart(2, "0");
+      const secs = String(Math.floor(this.elapsedTime % 60)).padStart(2, "0");
+      this.timerValue.textContent = `${mins}:${secs}`;
       this.levelValue.textContent = this.level;
       this.invCartridges.textContent = this.inventory.cartridges;
       this.invMedkits.textContent = this.inventory.medkits;
