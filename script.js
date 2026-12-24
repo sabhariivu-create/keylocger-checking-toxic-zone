@@ -119,7 +119,7 @@
       this.inToxic = false;
     }
 
-    update(dt, input) {
+    update(dt, input, obstacles = []) {
       const { dx, dy, sprinting } = input.getMovementVector(this.x, this.y);
       const isMoving = dx !== 0 || dy !== 0;
 
@@ -141,9 +141,29 @@
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
-      // Keep inside arena bounds
-      this.x = Math.max(this.radius, Math.min(CONFIG.WIDTH - this.radius, this.x));
-      this.y = Math.max(this.radius, Math.min(CONFIG.HEIGHT - this.radius, this.y));
+      // Resolve collisions with solid environment obstacles (walls & pipes)
+      for (const obs of obstacles) {
+        if (obs.type === "wall" || obs.type === "pipe") {
+          this._resolveRectCollision(obs);
+        }
+      }
+
+      // Prevent movement outside the playable arena
+      if (this.x < this.radius) {
+        this.x = this.radius;
+        if (this.vx < 0) this.vx = 0;
+      } else if (this.x > CONFIG.WIDTH - this.radius) {
+        this.x = CONFIG.WIDTH - this.radius;
+        if (this.vx > 0) this.vx = 0;
+      }
+
+      if (this.y < this.radius) {
+        this.y = this.radius;
+        if (this.vy < 0) this.vy = 0;
+      } else if (this.y > CONFIG.HEIGHT - this.radius) {
+        this.y = CONFIG.HEIGHT - this.radius;
+        if (this.vy > 0) this.vy = 0;
+      }
 
       // Smoothly rotate toward movement direction & advance walk cycle
       const speed = Math.hypot(this.vx, this.vy);
@@ -154,6 +174,52 @@
         while (diff < -Math.PI) diff += Math.PI * 2;
         this.angle += diff * Math.min(1, 16 * dt);
         this.walkCycle += (speed / CONFIG.PLAYER_SPEED) * dt * 12;
+      }
+    }
+
+    _resolveRectCollision(rect) {
+      const angle = rect.angle || 0;
+      const cx = rect.x + rect.w / 2;
+      const cy = rect.y + rect.h / 2;
+
+      // Transform player position into obstacle's local space
+      const cos = Math.cos(-angle);
+      const sin = Math.sin(-angle);
+      const dx = this.x - cx;
+      const dy = this.y - cy;
+      const localX = dx * cos - dy * sin;
+      const localY = dx * sin + dy * cos;
+
+      const halfW = rect.w / 2;
+      const halfH = rect.h / 2;
+      const closestX = Math.max(-halfW, Math.min(halfW, localX));
+      const closestY = Math.max(-halfH, Math.min(halfH, localY));
+
+      const distX = localX - closestX;
+      const distY = localY - closestY;
+      const distSq = distX * distX + distY * distY;
+
+      if (distSq < this.radius * this.radius) {
+        const dist = Math.sqrt(distSq) || 0.001;
+        const overlap = this.radius - dist;
+        const nxLocal = distX / dist;
+        const nyLocal = distY / dist;
+
+        // Rotate normal back to world space
+        const wCos = Math.cos(angle);
+        const wSin = Math.sin(angle);
+        const nx = nxLocal * wCos - nyLocal * wSin;
+        const ny = nxLocal * wSin + nyLocal * wCos;
+
+        this.x += nx * overlap;
+        this.y += ny * overlap;
+
+        // Slide smoothly along the obstacle surface
+        const dot = this.vx * nx + this.vy * ny;
+        if (dot < 0) {
+          this.vx -= dot * nx;
+          this.vy -= dot * ny;
+        }
       }
     }
 
@@ -495,7 +561,7 @@
       this.score += dt * 10;
       this.level = 1 + Math.floor(this.elapsedTime / 15);
 
-      this.player.update(dt, this.input);
+      this.player.update(dt, this.input, this.ruins);
 
       // Spawn toxic zones
       this.zoneTimer -= dt;
