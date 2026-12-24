@@ -552,6 +552,7 @@
       this.elapsedTime = 0;
       this.zoneTimer = 1.0;
       this.collectibleTimer = 0.5;
+      this.waveTimer = 9.0;
       this.state = "PLAYING";
 
       this.startOverlay.classList.add("hidden");
@@ -593,6 +594,22 @@
       const maxRadius = 65 + Math.random() * 55 + this.level * 5;
       const duration = 5.5 + Math.random() * 2.5;
 
+      // Level 3+: multiple contaminated routes (sweeping 3-cloud corridors)
+      if (this.level >= 3) {
+        const speed = 45 + this.level * 10;
+        const horizontal = Math.random() < 0.5;
+        const vx = horizontal ? (Math.random() < 0.5 ? speed : -speed) : 0;
+        const vy = horizontal ? 0 : (Math.random() < 0.5 ? speed : -speed);
+        const spacing = 115;
+
+        for (let i = -1; i <= 1; i++) {
+          const zx = Math.max(margin, Math.min(CONFIG.WIDTH - margin, x + (horizontal ? 0 : i * spacing)));
+          const zy = Math.max(margin, Math.min(CONFIG.HEIGHT - margin, y + (horizontal ? i * spacing : 0)));
+          this.zones.push(new ToxicZone(zx, zy, maxRadius * 0.85, duration, vx, vy));
+        }
+        return;
+      }
+
       // Level 2+: moving toxic hazards & multi-cloud contamination patterns
       if (this.level >= 2) {
         const speed = 35 + this.level * 12;
@@ -609,6 +626,33 @@
         }
       } else {
         this.zones.push(new ToxicZone(x, y, maxRadius, duration));
+      }
+    }
+
+    _spawnToxicWave() {
+      const fromLeft = Math.random() < 0.5;
+      const startX = fromLeft ? 50 : CONFIG.WIDTH - 50;
+      const vx = fromLeft ? 110 : -110;
+      const rows = 4;
+      for (let i = 0; i < rows; i++) {
+        const y = 90 + i * 120;
+        this.zones.push(new ToxicZone(startX, y, 68, 7.5, vx, 0));
+      }
+      this._showNotification("WARNING: TOXIC WAVE INCOMING!", "core");
+    }
+
+    _updateMovingObstacles(dt) {
+      for (const obs of this.ruins) {
+        if (obs.type === "machinery") {
+          if (obs.vx === undefined) {
+            obs.vx = 0;
+            obs.vy = obs.y < CONFIG.HEIGHT / 2 ? 65 : -65;
+          }
+          obs.y += obs.vy * dt;
+          if (obs.y < 70 || obs.y + obs.h > CONFIG.HEIGHT - 70) {
+            obs.vy *= -1;
+          }
+        }
       }
     }
 
@@ -646,6 +690,20 @@
       this.elapsedTime += dt;
       this.score += dt * 10;
 
+      // Level 4+: timed toxic waves
+      if (this.level >= 4) {
+        this.waveTimer -= dt;
+        if (this.waveTimer <= 0) {
+          this.waveTimer = Math.max(5.5, 9.5 - (this.level - 4) * 0.6);
+          this._spawnToxicWave();
+        }
+      }
+
+      // Level 4+: moving obstacles
+      if (this.level >= 4) {
+        this._updateMovingObstacles(dt);
+      }
+
       this.player.update(dt, this.input, this.ruins);
 
       // Spawn toxic zones
@@ -659,13 +717,16 @@
         this.zoneTimer = interval;
       }
 
-      // Spawn collectibles
+      // Spawn collectibles (scarcer in Level 3+)
       this.collectibleTimer -= dt;
       if (this.collectibleTimer <= 0) {
-        if (this.collectibles.length < 6) {
+        const maxItems = this.level >= 3 ? 3 : 6;
+        if (this.collectibles.length < maxItems) {
           this._spawnCollectible();
         }
-        this.collectibleTimer = CONFIG.COLLECTIBLE_INTERVAL;
+        this.collectibleTimer = this.level >= 3
+          ? CONFIG.COLLECTIBLE_INTERVAL * 1.45
+          : CONFIG.COLLECTIBLE_INTERVAL;
       }
 
       // Update zones & detect entering/leaving contaminated zones
@@ -906,9 +967,18 @@
         this.score += bonus;
         this.level += 1;
         this.collectedSupplies = 0;
-        this.requiredSupplies = 3 + this.level;
+        this.requiredSupplies = this.level >= 4 ? 4 + this.level : 3 + this.level;
         ep.unlocked = false;
         ep.x = ep.x > CONFIG.WIDTH / 2 ? 65 : CONFIG.WIDTH - 65;
+
+        // Level 3+: reposition recovery stations to strategic chokepoints
+        if (this.level >= 3) {
+          this.recoveryStations = [
+            { x: 480, y: 115, radius: 26, active: false, pulse: 0 },
+            { x: 480, y: 425, radius: 26, active: false, pulse: 0 }
+          ];
+        }
+
         this._emitParticles(this.player.x, this.player.y, "#ffb703", 18);
         this._showNotification(`EXTRACTED! +${bonus} Score — Hazard Lvl ${this.level}`, "core");
       }
