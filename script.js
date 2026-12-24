@@ -318,6 +318,8 @@
       this.zones = [];
       this.collectibles = [];
       this.particles = [];
+      this.ambientMotes = this._createAmbientMotes(36);
+      this.ruins = this._createIndustrialRuins();
 
       this._bindUI();
       this.lastTimestamp = 0;
@@ -369,6 +371,8 @@
       this.zones = [];
       this.collectibles = [];
       this.particles = [];
+      this.ambientMotes = this._createAmbientMotes(36);
+      this.ruins = this._createIndustrialRuins();
       this.score = 0;
       this.level = 1;
       this.elapsedTime = 0;
@@ -379,6 +383,7 @@
       this.startOverlay.classList.add("hidden");
       this.pauseOverlay.classList.add("hidden");
       this.gameOverOverlay.classList.add("hidden");
+      this._updateAmbientMotes(dt);
       this._updateHUD();
     }
 
@@ -506,6 +511,7 @@
       }
       this.particles = this.particles.filter((p) => p.life > 0);
 
+      this._updateAmbientMotes(dt);
       this._updateHUD();
     }
 
@@ -514,6 +520,110 @@
       this.staminaBar.style.width = `${(this.player.stamina / this.player.maxStamina) * 100}%`;
       this.scoreValue.textContent = Math.floor(this.score);
       this.levelValue.textContent = this.level;
+    }
+
+    _createAmbientMotes(count) {
+      const motes = [];
+      for (let i = 0; i < count; i++) {
+        motes.push({
+          x: Math.random() * CONFIG.WIDTH,
+          y: Math.random() * CONFIG.HEIGHT,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -6 - Math.random() * 14,
+          size: 1 + Math.random() * 2.2,
+          alpha: 0.15 + Math.random() * 0.35
+        });
+      }
+      return motes;
+    }
+
+    _createIndustrialRuins() {
+      return [
+        // Ruined concrete walls & pillars
+        { type: "wall", x: 90, y: 85, w: 120, h: 18, angle: -0.04 },
+        { type: "wall", x: 740, y: 100, w: 130, h: 20, angle: 0.05 },
+        { type: "wall", x: 110, y: 410, w: 140, h: 20, angle: 0.03 },
+        { type: "wall", x: 710, y: 420, w: 125, h: 18, angle: -0.05 },
+        // Rusted pipes
+        { type: "pipe", x: 0, y: 185, w: 165, h: 12 },
+        { type: "pipe", x: 795, y: 315, w: 165, h: 12 },
+        // Hazard floor pads
+        { type: "pad", x: 480, y: 270, r: 58 },
+        { type: "pad", x: 240, y: 260, r: 34 },
+        { type: "pad", x: 720, y: 230, r: 34 }
+      ];
+    }
+
+    _drawEnvironment() {
+      const ctx = this.ctx;
+
+      // Dark contaminated radial backdrop
+      const bg = ctx.createRadialGradient(
+        CONFIG.WIDTH / 2,
+        CONFIG.HEIGHT / 2,
+        60,
+        CONFIG.WIDTH / 2,
+        CONFIG.HEIGHT / 2,
+        CONFIG.WIDTH * 0.65
+      );
+      bg.addColorStop(0, "#0e1714");
+      bg.addColorStop(0.6, "#080e0d");
+      bg.addColorStop(1, "#040708");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+      // Industrial ruins
+      ctx.save();
+      for (const r of this.ruins) {
+        if (r.type === "pad") {
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(255, 183, 3, 0.14)";
+          ctx.lineWidth = 3;
+          ctx.setLineDash([10, 8]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (r.type === "pipe") {
+          ctx.fillStyle = "#1a2226";
+          ctx.fillRect(r.x, r.y, r.w, r.h);
+          ctx.fillStyle = "rgba(57, 255, 20, 0.12)";
+          ctx.fillRect(r.x, r.y + 2, r.w, 2);
+        } else if (r.type === "wall") {
+          ctx.save();
+          ctx.translate(r.x + r.w / 2, r.y + r.h / 2);
+          ctx.rotate(r.angle);
+          ctx.fillStyle = "#141c20";
+          ctx.fillRect(-r.w / 2, -r.h / 2, r.w, r.h);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(-r.w / 2, -r.h / 2, r.w, r.h);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawAmbientMotes() {
+      const ctx = this.ctx;
+      ctx.save();
+      for (const m of this.ambientMotes) {
+        ctx.globalAlpha = m.alpha;
+        ctx.fillStyle = "#39ff14";
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _updateAmbientMotes(dt) {
+      for (const m of this.ambientMotes) {
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        if (m.y < -5) m.y = CONFIG.HEIGHT + 5;
+        if (m.x < -5) m.x = CONFIG.WIDTH + 5;
+        if (m.x > CONFIG.WIDTH + 5) m.x = -5;
+      }
     }
 
     _drawGrid() {
@@ -542,9 +652,13 @@
       const ctx = this.ctx;
       ctx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 
+      this._drawEnvironment();
+
       if (this.settings.grid) {
         this._drawGrid();
       }
+
+      this._drawAmbientMotes();
 
       for (const zone of this.zones) {
         zone.draw(ctx);
