@@ -266,3 +266,115 @@ kbd {
 .btn-primary:active {
   transform: translateY(1px);
 }
+
+/* Main Menu & Sub-panels */
+.menu-card {
+  position: relative;
+  border: 1px solid rgba(57, 255, 20, 0.35);
+  box-shadow: 0 0 35px rgba(57, 255, 20, 0.12), inset 0 0 24px rgba(57, 255, 20, 0.04);
+}
+
+.menu-card.hidden {
+  display: none;
+}
+
+.hazard-emblem {
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  line-height: 1;
+  color: var(--toxic-green);
+  text-shadow: 0 0 18px rgba(57, 255, 20, 0.65);
+  margin-bottom: 6px;
+}
+
+.glitch-title {
+  color: var(--text-main);
+  text-shadow: 0 0 14px rgba(57, 255, 20, 0.35);
+}
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.btn-secondary {
+  width: 100%;
+  padding: 10px 18px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--toxic-green);
+  background: rgba(57, 255, 20, 0.07);
+  border: 1px solid rgba(57, 255, 20, 0.35);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.btn-secondary:hover {
+  background: rgba(57, 255, 20, 0.16);
+  box-shadow: 0 0 14px rgba(57, 255, 20, 0.2);
+  transform: translateY(-1px);
+}
+
+.btn-secondary:active {
+  transform: translateY(1px);
+}
+
+.info-list {
+  list-style: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 20px;
+  font-size: clamp(0.78rem, 1.3vw, 0.9rem);
+  color: var(--text-muted);
+}
+
+.info-list strong {
+  color: var(--text-main);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 14px 0 22px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(57, 255, 20, 0.15);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: var(--text-main);
+}
+
+.select-input {
+  background: #0b1318;
+  color: var(--toxic-green);
+  border: 1px solid rgba(57, 255, 20, 0.35);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.toggle-input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--toxic-green);
+  cursor: pointer;
+}
+
+.credits-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}

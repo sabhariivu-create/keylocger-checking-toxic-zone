@@ -292,6 +292,18 @@
       this.pauseOverlay = document.getElementById("pauseOverlay");
       this.gameOverOverlay = document.getElementById("gameOverOverlay");
 
+      // Menu sub-panels & settings
+      this.mainMenuPanel = document.getElementById("mainMenuPanel");
+      this.instructionsPanel = document.getElementById("instructionsPanel");
+      this.settingsPanel = document.getElementById("settingsPanel");
+      this.creditsPanel = document.getElementById("creditsPanel");
+
+      this.settings = {
+        difficulty: 1,
+        particles: true,
+        grid: true
+      };
+
       this.input = new InputHandler(this.canvas, () => this.togglePause());
       this.player = new Player();
 
@@ -312,10 +324,44 @@
       requestAnimationFrame((ts) => this._loop(ts));
     }
 
+    _showMenuPanel(panel) {
+      [
+        this.mainMenuPanel,
+        this.instructionsPanel,
+        this.settingsPanel,
+        this.creditsPanel
+      ].forEach((p) => p.classList.add("hidden"));
+      panel.classList.remove("hidden");
+    }
+
     _bindUI() {
       document.getElementById("startBtn").addEventListener("click", () => this.start());
       document.getElementById("resumeBtn").addEventListener("click", () => this.togglePause());
       document.getElementById("restartBtn").addEventListener("click", () => this.start());
+
+      document.getElementById("instructionsBtn").addEventListener("click", () => {
+        this._showMenuPanel(this.instructionsPanel);
+      });
+      document.getElementById("settingsBtn").addEventListener("click", () => {
+        this._showMenuPanel(this.settingsPanel);
+      });
+      document.getElementById("creditsBtn").addEventListener("click", () => {
+        this._showMenuPanel(this.creditsPanel);
+      });
+
+      document.querySelectorAll("[data-back]").forEach((btn) => {
+        btn.addEventListener("click", () => this._showMenuPanel(this.mainMenuPanel));
+      });
+
+      document.getElementById("difficultySelect").addEventListener("change", (e) => {
+        this.settings.difficulty = Number(e.target.value);
+      });
+      document.getElementById("particlesToggle").addEventListener("change", (e) => {
+        this.settings.particles = e.target.checked;
+      });
+      document.getElementById("gridToggle").addEventListener("change", (e) => {
+        this.settings.grid = e.target.checked;
+      });
     }
 
     start() {
@@ -376,6 +422,7 @@
     }
 
     _emitParticles(x, y, color, count = 10) {
+      if (!this.settings.particles) return;
       for (let i = 0; i < count; i++) {
         this.particles.push(new Particle(x, y, color));
       }
@@ -422,7 +469,8 @@
       this.player.inToxic = inToxic;
 
       if (inToxic) {
-        this.player.health -= (CONFIG.TOXIC_DAMAGE_PER_SEC + this.level * 2) * dt;
+        const damageRate = (CONFIG.TOXIC_DAMAGE_PER_SEC + this.level * 2) * this.settings.difficulty;
+        this.player.health -= damageRate * dt;
         if (Math.random() < 0.25) {
           this._emitParticles(this.player.x, this.player.y, "#ff2a54", 2);
         }
@@ -494,7 +542,9 @@
       const ctx = this.ctx;
       ctx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 
-      this._drawGrid();
+      if (this.settings.grid) {
+        this._drawGrid();
+      }
 
       for (const zone of this.zones) {
         zone.draw(ctx);

@@ -40,21 +40,74 @@
         </div>
       </header>
 
-      <!-- Start Overlay -->
+      <!-- Start / Main Menu Overlay -->
       <section class="overlay" id="startOverlay">
-        <div class="overlay-card">
-          <span class="badge">BIO-HAZARD ALERT</span>
-          <h1>TOXIC ZONE</h1>
+        <div class="overlay-card menu-card" id="mainMenuPanel">
+          <div class="hazard-emblem" aria-hidden="true">☢</div>
+          <span class="badge">BIO-HAZARD SURVIVAL</span>
+          <h1 class="glitch-title">TOXIC ZONE</h1>
           <p class="subtitle">
-            Survive the expanding toxic clouds. Collect <strong>Bio-Cores</strong> to score and
-            <strong>Antidotes</strong> to restore health.
+            Outlast the spreading contamination. Harvest <strong>Bio-Cores</strong> and
+            <strong>Antidotes</strong> before the fallout consumes you.
           </p>
-          <div class="controls-hint">
-            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> Move</span>
-            <span><kbd>Shift</kbd> Sprint</span>
-            <span><kbd>P</kbd> Pause</span>
+          <nav class="menu-nav" aria-label="Main Menu">
+            <button class="btn-primary" id="startBtn">PLAY</button>
+            <button class="btn-secondary" id="instructionsBtn">INSTRUCTIONS</button>
+            <button class="btn-secondary" id="settingsBtn">SETTINGS</button>
+            <button class="btn-secondary" id="creditsBtn">CREDITS</button>
+          </nav>
+        </div>
+
+        <!-- Instructions Panel -->
+        <div class="overlay-card menu-card hidden" id="instructionsPanel">
+          <span class="badge">FIELD MANUAL</span>
+          <h2>INSTRUCTIONS</h2>
+          <ul class="info-list">
+            <li><strong>Move:</strong> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>Arrows</kbd>, or Touch/Drag</li>
+            <li><strong>Sprint:</strong> Hold <kbd>Shift</kbd> (consumes Stamina)</li>
+            <li><strong>Pause:</strong> Press <kbd>P</kbd> or <kbd>Esc</kbd></li>
+            <li><strong>Bio-Cores (Amber):</strong> +100 Score</li>
+            <li><strong>Antidotes (Green):</strong> +22 Health &amp; +50 Score</li>
+            <li><strong>Toxic Clouds:</strong> Deal increasing damage over time</li>
+          </ul>
+          <button class="btn-secondary back-btn" data-back>BACK TO MENU</button>
+        </div>
+
+        <!-- Settings Panel -->
+        <div class="overlay-card menu-card hidden" id="settingsPanel">
+          <span class="badge">SYSTEM CONFIG</span>
+          <h2>SETTINGS</h2>
+          <div class="settings-group">
+            <label class="setting-row" for="difficultySelect">
+              <span>Hazard Intensity</span>
+              <select id="difficultySelect" class="select-input">
+                <option value="0.8">Low (Scout)</option>
+                <option value="1" selected>Standard (Survivor)</option>
+                <option value="1.35">Extreme (Fallout)</option>
+              </select>
+            </label>
+            <label class="setting-row" for="particlesToggle">
+              <span>Particle Effects</span>
+              <input type="checkbox" id="particlesToggle" class="toggle-input" checked />
+            </label>
+            <label class="setting-row" for="gridToggle">
+              <span>Tactical Grid</span>
+              <input type="checkbox" id="gridToggle" class="toggle-input" checked />
+            </label>
           </div>
-          <button class="btn-primary" id="startBtn">ENTER ZONE</button>
+          <button class="btn-secondary back-btn" data-back>BACK TO MENU</button>
+        </div>
+
+        <!-- Credits Panel -->
+        <div class="overlay-card menu-card hidden" id="creditsPanel">
+          <span class="badge">DOSSIER</span>
+          <h2>CREDITS</h2>
+          <p class="subtitle">
+            <strong>Toxic Zone</strong> — 2D Radioactive Survival<br />
+            Built with HTML5 Canvas, CSS3 &amp; Vanilla JavaScript.
+          </p>
+          <p class="credits-note">Designed for responsive play across desktop &amp; mobile.</p>
+          <button class="btn-secondary back-btn" data-back>BACK TO MENU</button>
         </div>
       </section>
 
