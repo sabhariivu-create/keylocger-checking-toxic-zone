@@ -23,7 +23,95 @@
   };
 
   // ============================================================================
-  // 2. INPUT HANDLER (Keyboard + Pointer/Touch)
+  // 2. SOUND MANAGER (Web Audio API — zero external assets)
+  // ============================================================================
+  class SoundManager {
+    constructor() {
+      this.ctx = null;
+      this.lastStep = 0;
+      this.lastToxic = 0;
+      this.lastWarn = 0;
+      this.lastRecover = 0;
+    }
+
+    _ensureCtx() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume();
+      }
+      return this.ctx;
+    }
+
+    _tone(freq, duration, type = "sine", gainVal = 0.08, endFreq = null) {
+      const ctx = this._ensureCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      }
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    playStep() {
+      const now = performance.now();
+      if (now - this.lastStep < 260) return;
+      this.lastStep = now;
+      this._tone(110, 0.06, "triangle", 0.04, 65);
+    }
+
+    playToxicTick() {
+      const now = performance.now();
+      if (now - this.lastToxic < 220) return;
+      this.lastToxic = now;
+      this._tone(900 + Math.random() * 500, 0.035, "sawtooth", 0.03);
+    }
+
+    playCollect(type) {
+      if (type === "cartridge") {
+        this._tone(520, 0.12, "sine", 0.08, 780);
+      } else if (type === "medkit") {
+        this._tone(440, 0.14, "triangle", 0.09, 660);
+      } else {
+        this._tone(600, 0.12, "sine", 0.08, 920);
+      }
+    }
+
+    playFilterWarning() {
+      const now = performance.now();
+      if (now - this.lastWarn < 1800) return;
+      this.lastWarn = now;
+      this._tone(740, 0.09, "square", 0.05);
+      setTimeout(() => this._tone(580, 0.11, "square", 0.05), 110);
+    }
+
+    playRecovery() {
+      const now = performance.now();
+      if (now - this.lastRecover < 380) return;
+      this.lastRecover = now;
+      this._tone(360, 0.14, "sine", 0.05, 520);
+    }
+
+    playExtraction() {
+      this._tone(440, 0.16, "triangle", 0.09);
+      setTimeout(() => this._tone(554, 0.16, "triangle", 0.09), 100);
+      setTimeout(() => this._tone(659, 0.28, "triangle", 0.1), 200);
+    }
+  }
+
+  // ============================================================================
+  // 3. INPUT HANDLER (Keyboard + Pointer/Touch)
   // ============================================================================
   class InputHandler {
     constructor(canvas, onPauseToggle) {
@@ -475,6 +563,7 @@
       };
 
       this.input = new InputHandler(this.canvas, () => this.togglePause());
+      this.sound = new SoundManager();
       this.player = new Player();
 
       this.state = "START"; // START | PLAYING | PAUSED | GAMEOVER
@@ -772,6 +861,9 @@
       }
 
       this.player.update(dt, this.input, this.ruins);
+      if (Math.hypot(this.player.vx, this.player.vy) > 45) {
+        this.sound.playStep();
+      }
 
       // Spawn toxic zones
       this.zoneTimer -= dt;
@@ -823,10 +915,15 @@
       }
 
       if (inToxic) {
+        this.sound.playToxicTick();
         if (this.player.filter > 0) {
           const filterDrain = CONFIG.FILTER_DRAIN_PER_SEC * this.settings.difficulty;
           this.player.filter = Math.max(0, this.player.filter - filterDrain * dt);
+          if (this.player.filter < 25) {
+            this.sound.playFilterWarning();
+          }
         } else {
+          this.sound.playFilterWarning();
           const damageRate = (CONFIG.TOXIC_DAMAGE_PER_SEC + this.level * 2) * this.settings.difficulty;
           this.player.health -= damageRate * dt;
           if (Math.random() < 0.25) {
@@ -853,17 +950,20 @@
             this.inventory.medkits += 1;
             this._emitParticles(item.x, item.y, "#39ff14", 12);
             this._showNotification("+MEDICAL SUPPLY (+30 HP)");
+            this.sound.playCollect("medkit");
           } else if (item.type === "cartridge") {
             this.player.filter = Math.min(this.player.maxFilter, this.player.filter + 35);
             this.score += 50;
             this.inventory.cartridges += 1;
             this._emitParticles(item.x, item.y, "#00e5ff", 12);
             this._showNotification("+FILTER CARTRIDGE (+35% Filter)", "cartridge");
+            this.sound.playCollect("cartridge");
           } else {
             this.score += 100;
             this.inventory.cores += 1;
             this._emitParticles(item.x, item.y, "#ffb703", 12);
             this._showNotification("+BIO-CORE (+100 Score)", "core");
+            this.sound.playCollect("core");
           }
 
           this.collectedSupplies += 1;
@@ -982,6 +1082,7 @@
         if (inside && this.player.filter < this.player.maxFilter) {
           const restoreRate = this.level >= 5 ? 22 : 32;
           this.player.filter = Math.min(this.player.maxFilter, this.player.filter + restoreRate * dt);
+          this.sound.playRecovery();
           if (this.level === 1 && this.tutorialStep === 2) {
             this.tutorialStep = 3;
             this._showNotification("TUTORIAL: Great! Collect supplies & reach EXTRACT.", "core");
@@ -1036,6 +1137,7 @@
 
       const dist = Math.hypot(this.player.x - ep.x, this.player.y - ep.y);
       if (dist < ep.radius + this.player.radius * 0.4) {
+        this.sound.playExtraction();
         this._markLevelCompleted(this.level);
 
         if (this.level >= CONFIG.MAX_LEVEL) {
