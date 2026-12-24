@@ -141,9 +141,9 @@
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
-      // Resolve collisions with solid environment obstacles (walls & pipes)
+      // Resolve collisions with solid environment obstacles
       for (const obs of obstacles) {
-        if (obs.type === "wall" || obs.type === "pipe") {
+        if (obs.solid) {
           this._resolveRectCollision(obs);
         }
       }
@@ -660,18 +660,31 @@
 
     _createIndustrialRuins() {
       return [
-        // Ruined concrete walls & pillars
-        { type: "wall", x: 90, y: 85, w: 120, h: 18, angle: -0.04 },
-        { type: "wall", x: 740, y: 100, w: 130, h: 20, angle: 0.05 },
-        { type: "wall", x: 110, y: 410, w: 140, h: 20, angle: 0.03 },
-        { type: "wall", x: 710, y: 420, w: 125, h: 18, angle: -0.05 },
-        // Rusted pipes
-        { type: "pipe", x: 0, y: 185, w: 165, h: 12 },
-        { type: "pipe", x: 795, y: 315, w: 165, h: 12 },
-        // Hazard floor pads
-        { type: "pad", x: 480, y: 270, r: 58 },
-        { type: "pad", x: 240, y: 260, r: 34 },
-        { type: "pad", x: 720, y: 230, r: 34 }
+        // Concrete cover walls (solid)
+        { type: "wall", solid: true, x: 90, y: 85, w: 120, h: 18, angle: -0.04 },
+        { type: "wall", solid: true, x: 740, y: 100, w: 130, h: 20, angle: 0.05 },
+        { type: "wall", solid: true, x: 110, y: 410, w: 140, h: 20, angle: 0.03 },
+        { type: "wall", solid: true, x: 710, y: 420, w: 125, h: 18, angle: -0.05 },
+
+        // Hazmat shipping containers (solid)
+        { type: "container", solid: true, x: 265, y: 115, w: 72, h: 32, angle: 0.02, tint: "#1c2b27" },
+        { type: "container", solid: true, x: 615, y: 375, w: 76, h: 32, angle: -0.03, tint: "#2a221e" },
+
+        // Abandoned machinery / generators (solid)
+        { type: "machinery", solid: true, x: 220, y: 310, w: 46, h: 46, angle: 0 },
+        { type: "machinery", solid: true, x: 695, y: 190, w: 48, h: 44, angle: 0 },
+
+        // Rusted pipes (solid)
+        { type: "pipe", solid: true, x: 0, y: 185, w: 150, h: 12 },
+        { type: "pipe", solid: true, x: 810, y: 315, w: 150, h: 12 },
+
+        // Non-blocking floor decorations & warning signs
+        { type: "pad", solid: false, x: 480, y: 270, r: 58 },
+        { type: "pad", solid: false, x: 240, y: 240, r: 32 },
+        { type: "pad", solid: false, x: 720, y: 295, r: 32 },
+        { type: "sign", solid: false, x: 480, y: 270 },
+        { type: "sign", solid: false, x: 165, y: 190 },
+        { type: "sign", solid: false, x: 790, y: 320 }
       ];
     }
 
@@ -693,21 +706,37 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 
-      // Industrial ruins
+      // Industrial ruins & decorations (low-contrast to keep gameplay readable)
       ctx.save();
       for (const r of this.ruins) {
         if (r.type === "pad") {
           ctx.beginPath();
           ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
-          ctx.strokeStyle = "rgba(255, 183, 3, 0.14)";
+          ctx.strokeStyle = "rgba(255, 183, 3, 0.13)";
           ctx.lineWidth = 3;
           ctx.setLineDash([10, 8]);
           ctx.stroke();
           ctx.setLineDash([]);
+        } else if (r.type === "sign") {
+          // Faded radiation warning triangle on floor
+          ctx.save();
+          ctx.translate(r.x, r.y);
+          ctx.beginPath();
+          ctx.moveTo(0, -10);
+          ctx.lineTo(9, 7);
+          ctx.lineTo(-9, 7);
+          ctx.closePath();
+          ctx.strokeStyle = "rgba(255, 183, 3, 0.22)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255, 183, 3, 0.22)";
+          ctx.fillRect(-1, -3, 2, 5);
+          ctx.fillRect(-1, 4, 2, 1.5);
+          ctx.restore();
         } else if (r.type === "pipe") {
-          ctx.fillStyle = "#1a2226";
+          ctx.fillStyle = "#182024";
           ctx.fillRect(r.x, r.y, r.w, r.h);
-          ctx.fillStyle = "rgba(57, 255, 20, 0.12)";
+          ctx.fillStyle = "rgba(57, 255, 20, 0.1)";
           ctx.fillRect(r.x, r.y + 2, r.w, 2);
         } else if (r.type === "wall") {
           ctx.save();
@@ -715,10 +744,42 @@
           ctx.rotate(r.angle);
           ctx.fillStyle = "#141c20";
           ctx.fillRect(-r.w / 2, -r.h / 2, r.w, r.h);
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
           ctx.lineWidth = 1;
           ctx.strokeRect(-r.w / 2, -r.h / 2, r.w, r.h);
           ctx.restore();
+        } else if (r.type === "container") {
+          ctx.save();
+          ctx.translate(r.x + r.w / 2, r.y + r.h / 2);
+          ctx.rotate(r.angle);
+          ctx.fillStyle = r.tint;
+          ctx.fillRect(-r.w / 2, -r.h / 2, r.w, r.h);
+          // Corrugated ribs
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
+          ctx.lineWidth = 2;
+          for (let rx = -r.w / 2 + 8; rx < r.w / 2 - 4; rx += 10) {
+            ctx.beginPath();
+            ctx.moveTo(rx, -r.h / 2 + 2);
+            ctx.lineTo(rx, r.h / 2 - 2);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = "rgba(255, 183, 3, 0.18)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(-r.w / 2, -r.h / 2, r.w, r.h);
+          ctx.restore();
+        } else if (r.type === "machinery") {
+          ctx.fillStyle = "#161d21";
+          ctx.fillRect(r.x, r.y, r.w, r.h);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(r.x, r.y, r.w, r.h);
+          // Turbine / vent circle
+          ctx.beginPath();
+          ctx.arc(r.x + r.w / 2, r.y + r.h / 2, 11, 0, Math.PI * 2);
+          ctx.fillStyle = "#0d1215";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(57, 255, 20, 0.14)";
+          ctx.stroke();
         }
       }
       ctx.restore();
