@@ -12,6 +12,7 @@
     SPRINT_MULTIPLIER: 1.6,
     STAMINA_DRAIN: 38,
     STAMINA_REGEN: 22,
+    FILTER_DRAIN_PER_SEC: 18,
     TOXIC_DAMAGE_PER_SEC: 24,
     BASE_ZONE_INTERVAL: 2.8,
     MIN_ZONE_INTERVAL: 0.9,
@@ -116,6 +117,8 @@
       this.maxHealth = 100;
       this.stamina = 100;
       this.maxStamina = 100;
+      this.filter = 100;
+      this.maxFilter = 100;
       this.inToxic = false;
     }
 
@@ -416,6 +419,8 @@
       // HUD & Overlay elements
       this.healthBar = document.getElementById("healthBar");
       this.staminaBar = document.getElementById("staminaBar");
+      this.filterBar = document.getElementById("filterBar");
+      this.filterValue = document.getElementById("filterValue");
       this.scoreValue = document.getElementById("scoreValue");
       this.levelValue = document.getElementById("levelValue");
       this.finalScoreEl = document.getElementById("finalScore");
@@ -616,16 +621,21 @@
       }
 
       if (inToxic) {
-        const damageRate = (CONFIG.TOXIC_DAMAGE_PER_SEC + this.level * 2) * this.settings.difficulty;
-        this.player.health -= damageRate * dt;
-        if (Math.random() < 0.25) {
-          this._emitParticles(this.player.x, this.player.y, "#ff2a54", 2);
-        }
-        if (this.player.health <= 0) {
-          this.player.health = 0;
-          this._updateHUD();
-          this._gameOver();
-          return;
+        if (this.player.filter > 0) {
+          const filterDrain = CONFIG.FILTER_DRAIN_PER_SEC * this.settings.difficulty;
+          this.player.filter = Math.max(0, this.player.filter - filterDrain * dt);
+        } else {
+          const damageRate = (CONFIG.TOXIC_DAMAGE_PER_SEC + this.level * 2) * this.settings.difficulty;
+          this.player.health -= damageRate * dt;
+          if (Math.random() < 0.25) {
+            this._emitParticles(this.player.x, this.player.y, "#ff2a54", 2);
+          }
+          if (this.player.health <= 0) {
+            this.player.health = 0;
+            this._updateHUD();
+            this._gameOver();
+            return;
+          }
         }
       }
 
@@ -637,6 +647,7 @@
           item.collected = true;
           if (item.type === "antidote") {
             this.player.health = Math.min(this.player.maxHealth, this.player.health + 22);
+            this.player.filter = Math.min(this.player.maxFilter, this.player.filter + 25);
             this.score += 50;
             this._emitParticles(item.x, item.y, "#39ff14", 12);
           } else {
@@ -660,6 +671,9 @@
     _updateHUD() {
       this.healthBar.style.width = `${(this.player.health / this.player.maxHealth) * 100}%`;
       this.staminaBar.style.width = `${(this.player.stamina / this.player.maxStamina) * 100}%`;
+      const filterPct = (this.player.filter / this.player.maxFilter) * 100;
+      this.filterBar.style.width = `${filterPct}%`;
+      this.filterValue.textContent = `${Math.ceil(this.player.filter)}%`;
       this.scoreValue.textContent = Math.floor(this.score);
       this.levelValue.textContent = this.level;
     }

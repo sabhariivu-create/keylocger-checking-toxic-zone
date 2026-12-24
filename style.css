@@ -139,6 +139,19 @@ body {
   background: linear-gradient(90deg, #0077ff, var(--stamina-cyan));
 }
 
+.filter-fill {
+  background: linear-gradient(90deg, #ffb703, var(--toxic-green));
+}
+
+.hud-filter {
+  width: clamp(90px, 16vw, 150px);
+  align-items: center;
+}
+
+.hud-filter .hud-label {
+  color: var(--toxic-green);
+}
+
 /* Overlays */
 .overlay {
   position: absolute;
