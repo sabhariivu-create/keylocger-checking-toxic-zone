@@ -575,12 +575,23 @@
       }
     }
 
-    _gameOver() {
+    _gameOver(victory = false) {
       this.state = "GAMEOVER";
       const final = Math.floor(this.score);
       if (final > this.bestScore) {
         this.bestScore = final;
         localStorage.setItem(CONFIG.STORAGE_KEY, String(this.bestScore));
+      }
+      const badge = this.gameOverOverlay.querySelector(".badge");
+      const title = this.gameOverOverlay.querySelector("h2");
+      if (victory) {
+        badge.textContent = "MISSION ACCOMPLISHED";
+        badge.classList.remove("danger");
+        title.textContent = "YOU SURVIVED!";
+      } else {
+        badge.textContent = "CONTAMINATED";
+        badge.classList.add("danger");
+        title.textContent = "GAME OVER";
       }
       this.finalScoreEl.textContent = final;
       this.bestScoreEl.textContent = this.bestScore;
@@ -717,16 +728,18 @@
         this.zoneTimer = interval;
       }
 
-      // Spawn collectibles (scarcer in Level 3+)
+      // Spawn collectibles (scarcer in Level 3+, critically limited in Level 5)
       this.collectibleTimer -= dt;
       if (this.collectibleTimer <= 0) {
-        const maxItems = this.level >= 3 ? 3 : 6;
+        const maxItems = this.level >= 5 ? 2 : this.level >= 3 ? 3 : 6;
         if (this.collectibles.length < maxItems) {
           this._spawnCollectible();
         }
-        this.collectibleTimer = this.level >= 3
-          ? CONFIG.COLLECTIBLE_INTERVAL * 1.45
-          : CONFIG.COLLECTIBLE_INTERVAL;
+        this.collectibleTimer = this.level >= 5
+          ? CONFIG.COLLECTIBLE_INTERVAL * 1.75
+          : this.level >= 3
+            ? CONFIG.COLLECTIBLE_INTERVAL * 1.45
+            : CONFIG.COLLECTIBLE_INTERVAL;
       }
 
       // Update zones & detect entering/leaving contaminated zones
@@ -908,7 +921,8 @@
         st.pulse += dt * (st.active ? 5 : 2);
 
         if (inside && this.player.filter < this.player.maxFilter) {
-          this.player.filter = Math.min(this.player.maxFilter, this.player.filter + 32 * dt);
+          const restoreRate = this.level >= 5 ? 22 : 32;
+          this.player.filter = Math.min(this.player.maxFilter, this.player.filter + restoreRate * dt);
           if (this.level === 1 && this.tutorialStep === 2) {
             this.tutorialStep = 3;
             this._showNotification("TUTORIAL: Great! Collect supplies & reach EXTRACT.", "core");
@@ -963,11 +977,19 @@
 
       const dist = Math.hypot(this.player.x - ep.x, this.player.y - ep.y);
       if (dist < ep.radius + this.player.radius * 0.4) {
+        if (this.level >= 5) {
+          this.score += 1000;
+          this._emitParticles(this.player.x, this.player.y, "#39ff14", 24);
+          this._showNotification("FINAL EXTRACTION COMPLETE! +1000 Score", "core");
+          this._gameOver(true);
+          return;
+        }
+
         const bonus = 250 * this.level;
         this.score += bonus;
         this.level += 1;
         this.collectedSupplies = 0;
-        this.requiredSupplies = this.level >= 4 ? 4 + this.level : 3 + this.level;
+        this.requiredSupplies = this.level >= 5 ? 10 : this.level >= 4 ? 4 + this.level : 3 + this.level;
         ep.unlocked = false;
         ep.x = ep.x > CONFIG.WIDTH / 2 ? 65 : CONFIG.WIDTH - 65;
 
@@ -980,7 +1002,10 @@
         }
 
         this._emitParticles(this.player.x, this.player.y, "#ffb703", 18);
-        this._showNotification(`EXTRACTED! +${bonus} Score — Hazard Lvl ${this.level}`, "core");
+        const msg = this.level === 5
+          ? "FINAL CHALLENGE: Hazard Lvl 5 — Limited Resources!"
+          : `EXTRACTED! +${bonus} Score — Hazard Lvl ${this.level}`;
+        this._showNotification(msg, "core");
       }
     }
 
