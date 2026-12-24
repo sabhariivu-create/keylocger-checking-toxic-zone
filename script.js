@@ -548,6 +548,10 @@
       this.levelSelectGrid = document.getElementById("levelSelectGrid");
       this.finalScoreEl = document.getElementById("finalScore");
       this.bestScoreEl = document.getElementById("bestScore");
+      this.resTimeEl = document.getElementById("resTime");
+      this.resSuppliesEl = document.getElementById("resSupplies");
+      this.resFilterEl = document.getElementById("resFilter");
+      this.resMissionEl = document.getElementById("resMission");
 
       this.startOverlay = document.getElementById("startOverlay");
       this.pauseOverlay = document.getElementById("pauseOverlay");
@@ -691,6 +695,7 @@
       this.ruins = this._createIndustrialRuins();
       this.recoveryStations = this._createRecoveryStations();
       this.score = 0;
+      this.missionBonus = 0;
       this.level = 1;
       this.tutorialStep = 0; // 0: move, 1: toxic/filter, 2: recovery, 3: supplies/extract
       this.inventory = { cartridges: 0, medkits: 0, cores: 0 };
@@ -726,7 +731,15 @@
 
     _gameOver(victory = false) {
       this.state = "GAMEOVER";
-      const final = Math.floor(this.score);
+      const timePts = Math.floor(this.elapsedTime * 10);
+      const supplyPts =
+        this.inventory.cartridges * 50 +
+        this.inventory.medkits * 50 +
+        this.inventory.cores * 100;
+      const filterPts = Math.floor(this.player.filter * 5);
+      const missionPts = this.missionBonus;
+      const final = timePts + supplyPts + filterPts + missionPts;
+
       if (final > this.bestScore) {
         this.bestScore = final;
         localStorage.setItem(CONFIG.STORAGE_KEY, String(this.bestScore));
@@ -742,6 +755,10 @@
         badge.classList.add("danger");
         title.textContent = "GAME OVER";
       }
+      this.resTimeEl.textContent = `+${timePts}`;
+      this.resSuppliesEl.textContent = `+${supplyPts}`;
+      this.resFilterEl.textContent = `+${filterPts}`;
+      this.resMissionEl.textContent = `+${missionPts}`;
       this.finalScoreEl.textContent = final;
       this.bestScoreEl.textContent = this.bestScore;
       this.gameOverOverlay.classList.remove("hidden");
@@ -1145,6 +1162,7 @@
         this._markLevelCompleted(this.level);
 
         if (this.level >= CONFIG.MAX_LEVEL) {
+          this.missionBonus += 1000;
           this.score += 1000;
           this._emitParticles(this.player.x, this.player.y, "#39ff14", 24);
           this._showNotification("FINAL EXTRACTION COMPLETE! +1000 Score", "core");
@@ -1153,6 +1171,7 @@
         }
 
         const bonus = 250 * this.level;
+        this.missionBonus += bonus;
         this.score += bonus;
         this.level += 1;
         this.collectedSupplies = 0;

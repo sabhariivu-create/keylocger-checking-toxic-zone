@@ -240,10 +240,33 @@ kbd {
 .final-stats {
   display: flex;
   justify-content: space-around;
-  margin: 18px 0 24px;
+  margin: 12px 0 18px;
   padding: 12px;
   background: rgba(255, 255, 255, 0.04);
   border-radius: 8px;
+}
+
+.results-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  background: rgba(57, 255, 20, 0.04);
+  border: 1px solid rgba(57, 255, 20, 0.16);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.res-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.res-row strong {
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-label {
